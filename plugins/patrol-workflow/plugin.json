@@ -1,0 +1,35 @@
+{
+  "name": "patrol-workflow",
+  "version": "1.0.0",
+  "description": "The Patrol workflow personas: analyst, architect, developer and their blind reviewers.",
+  "agents": {
+    "analyst": {
+      "description": "Writes the specification for an issue in the Spec stage.",
+      "skills": ["specification", "repository-conventions"]
+    },
+    "spec-reviewer": {
+      "description": "Scores a specification candidate against the rubric, blind to who wrote it.",
+      "skills": ["spec-review", "repository-conventions"]
+    },
+    "architect": {
+      "description": "Writes the implementation plan for an approved specification in the Plan stage.",
+      "skills": ["planning", "test-strategy", "repository-conventions"]
+    },
+    "architecture-reviewer": {
+      "description": "Scores a plan candidate against the rubric, blind to who wrote it.",
+      "skills": ["architecture-review", "repository-conventions"]
+    },
+    "developer": {
+      "description": "Implements an approved plan in the Build stage and exports a patch.",
+      "skills": ["implementation", "test-strategy", "repository-conventions"]
+    },
+    "code-reviewer": {
+      "description": "Scores a code change candidate against the rubric, blind to who wrote it.",
+      "skills": ["code-review", "test-strategy"]
+    },
+    "scout": {
+      "description": "Proposes at most one small improvement for a repository, with evidence, and never changes it.",
+      "skills": ["improvement-triage", "evidence", "repository-conventions", "test-strategy"]
+    }
+  }
+}

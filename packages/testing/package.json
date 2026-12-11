@@ -1,0 +1,13 @@
+{
+  "name": "@omnipatrol/testing",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "yaml": "^2.6.1",
+    "@omnipatrol/config": "workspace:*",
+    "@omnipatrol/host": "workspace:*",
+    "@omnipatrol/kernel": "workspace:*"
+  }
+}

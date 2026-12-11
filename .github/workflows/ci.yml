@@ -1,0 +1,67 @@
+# The shared CI of the Patrol family: it only reads, it runs the root scripts, and it needs no secret of the repository
+# — a pull request from a fork runs exactly what a branch of the repository runs. Change it in `patrol/tooling/` and
+# sync it; a copy in a module is never edited by hand.
+#
+# It runs on GitHub's own Ubuntu runner, with the engine that runner already has: the `test` job's PostgreSQL is a
+# Docker service container of its own. Nothing here waits for a machine of anyone's, and nothing here needs a secret.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main, "patrol/cand/**"]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.0
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run check:secrets
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # A disposable PostgreSQL 17 for the suites that need one: trust inside a container that holds nothing, and a
+    # password-less URL the family's `testDatabase` accepts, on the runner's own loopback.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PATROL_TEST_POSTGRES_URL: postgres://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.0
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.0
+      - run: bun install --frozen-lockfile
+      - run: bun run build
