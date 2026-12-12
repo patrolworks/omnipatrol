@@ -1,0 +1,40 @@
+# Personal Antigravity session. The sandbox receives only the marker in AGY_AUTH_ACCESS_TOKEN.
+# The refresh token and the client secret stay in the gateway. Setup reads the secret from the local agy binary.
+id: patrol-agy
+display_name: Patrol Antigravity
+description: Antigravity with the personal Google session; the sandbox receives only the marker
+category: inference
+inference_capable: true
+credentials:
+  - name: access_token
+    description: Google access token refreshed by the gateway
+    env_vars: [AGY_AUTH_ACCESS_TOKEN]
+    required: true
+    auth_style: bearer
+    header_name: authorization
+    refresh:
+      strategy: oauth2_refresh_token
+      token_url: https://oauth2.googleapis.com/token
+      refresh_before_seconds: 300
+      max_lifetime_seconds: 3600
+      material:
+        - name: client_id
+          description: OAuth client id installed in the Antigravity CLI
+          required: true
+        - name: client_secret
+          description: OAuth client secret of that client, read from the local agy binary at setup
+          required: true
+          secret: true
+        - name: refresh_token
+          description: Antigravity refresh token from the local login
+          required: true
+          secret: true
+endpoints:
+  - { host: daily-cloudcode-pa.googleapis.com, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+  - { host: cloudcode-pa.googleapis.com, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+  - { host: aicode.googleapis.com, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+  - { host: www.googleapis.com, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+  - { host: oauth2.googleapis.com, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+binaries:
+  - /usr/local/bin/agy
+  - /usr/local/libexec/agy

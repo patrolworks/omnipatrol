@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# patrol-run <turn-id> -- <command...>
+# Runs one harness turn detached from the caller and records it under $PATROL_RUN_DIR/<turn-id>/:
+#   state.json    {"state": "running"|"exited", pid, started, ended, exit_code, timed_out}, replaced atomically
+#   events.jsonl  the harness stdout, read live by the bridge through `openshell sandbox exec`
+#   stderr.log    the harness stderr
+set -euo pipefail
+RUN_DIR="${PATROL_RUN_DIR:-/sandbox/patrol/run}"
+id="${1:-}"
+shift || true
+[ "${1:-}" = "--" ] && shift
+case "$id" in "" | *[!A-Za-z0-9._-]*) echo "patrol-run: bad turn id" >&2; exit 2 ;; esac
+[ "$#" -gt 0 ] || { echo "patrol-run: no command" >&2; exit 2; }
+dir="$RUN_DIR/$id"
+mkdir -p "$dir"
+[ -e "$dir/state.json" ] && { echo "patrol-run: turn $id already started" >&2; exit 3; }
+
+state() {
+  local tmp
+  tmp=$(mktemp "$dir/.state.XXXXXX")
+  printf '%s\n' "$1" > "$tmp"
+  mv -f "$tmp" "$dir/state.json"
+}
+
+started=$(date +%s)
+: > "$dir/events.jsonl"
+setsid timeout --kill-after=10 "${PATROL_DEADLINE_SECONDS:-1200}" "$@" < /dev/null >> "$dir/events.jsonl" 2> "$dir/stderr.log" &
+pid=$!
+state "{\"state\":\"running\",\"pid\":$pid,\"started\":$started}"
+set +e
+wait "$pid"
+code=$?
+set -e
+timed_out=false
+if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then timed_out=true; fi
+state "{\"state\":\"exited\",\"pid\":$pid,\"started\":$started,\"ended\":$(date +%s),\"exit_code\":$code,\"timed_out\":$timed_out}"

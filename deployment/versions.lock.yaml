@@ -1,0 +1,20 @@
+# Versions pinned on 2026-11-25. The image is built from deployment/host-image with these CLIs.
+openshell: "0.1.9"
+image: openshell/sandbox-from:patrol-direct-5
+# The architecture the pinned binaries below are built for; `install server` refuses to build the image elsewhere.
+architecture: arm64
+image_base: node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+harness:
+  agy: "1.5.23"
+  claude: "2.1.327"
+  codex: "0.170.0"
+  grok: "1.0.98"
+  opencode: "2.0.32"
+  pi: "1.5.2"
+# Toolchain of the served repositories (omnipatrol: Bun + Python/uv; tracepatrol: Bun). Python comes from uv, in the image.
+toolchain:
+  bun: "1.4.0"
+  uv: "0.12.19"
+  python: "3.12.14"
+  ruff: "0.14.0"
+ocr: "1.14.9"
