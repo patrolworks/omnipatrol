@@ -1,0 +1,80 @@
+{
+  "id": "omnipatrol",
+  "title": "OmniPatrol",
+  "version": "1.0.0",
+  "health": {
+    "live": "/health/live",
+    "ready": "/health"
+  },
+  "services": [
+    {
+      "name": "bridge",
+      "command": "deployment/service/run.sh run"
+    },
+    {
+      "name": "api",
+      "command": "deployment/service/run.sh api"
+    }
+  ],
+  "secrets": [
+    "DATABASE_URL",
+    "APP_ID",
+    "APP_KEY_FILE",
+    "APP_INSTALLATION",
+    "APP_LOGIN",
+    "PROJECT_TOKEN",
+    "READ_TOKEN",
+    "OPERATOR_TOKEN",
+    "CONTEXT_TOKEN",
+    "TRACEPATROL_TOKEN",
+    "OCR_LLM_URL",
+    "OCR_LLM_TOKEN",
+    "OCR_LLM_MODEL"
+  ],
+  "credentials": [
+    {
+      "secret": "READ_TOKEN",
+      "role": "read"
+    },
+    {
+      "secret": "OPERATOR_TOKEN",
+      "role": "operator"
+    }
+  ],
+  "uses": [
+    {
+      "name": "context",
+      "secret": "CONTEXT_TOKEN"
+    },
+    {
+      "name": "telemetry",
+      "secret": "TRACEPATROL_TOKEN"
+    }
+  ],
+  "external": [
+    "APP_ID",
+    "APP_KEY_FILE",
+    "APP_INSTALLATION",
+    "APP_LOGIN",
+    "PROJECT_TOKEN",
+    "OCR_LLM_URL",
+    "OCR_LLM_TOKEN",
+    "OCR_LLM_MODEL"
+  ],
+  "config": "omnipatrol.yaml",
+  "database": "postgres",
+  "lifecycle": {
+    "configure": "deployment/service/run.sh configure",
+    "install": "deployment/service/run.sh lifecycle install",
+    "setup": "deployment/service/run.sh setup",
+    "pending": "deployment/service/run.sh pending",
+    "doctor": "deployment/service/run.sh doctor",
+    "upgrade": "deployment/service/run.sh lifecycle upgrade",
+    "rollback": "deployment/service/run.sh lifecycle rollback",
+    "verify": "deployment/service/run.sh lifecycle verify",
+    "drain": "deployment/service/run.sh lifecycle drain"
+  },
+  "listen": {
+    "port": 3204
+  }
+}

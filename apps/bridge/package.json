@@ -1,0 +1,16 @@
+{
+  "name": "@omnipatrol/bridge",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "patrol": "./src/main.ts"
+  },
+  "scripts": {
+    "build": "bun build ./src/main.ts --outdir dist --target bun --packages=external"
+  },
+  "dependencies": {
+    "@omnipatrol/host": "workspace:*"
+  }
+}

@@ -1,0 +1,36 @@
+# Policy embutida na imagem (/etc/openshell/policy.yaml). OpenShell 0.1.9, driver vm arm64.
+# The sandbox does not talk to the host: only GitHub (read) and the model providers' endpoints.
+version: 1
+filesystem_policy:
+  include_workdir: true
+  # /opt/uv: the image's Python (`python3` is a link to it), read-only.
+  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc, /var/log, /opt/uv]
+  # /dev/ptmx and /dev/pts: the CLIs' pseudo-terminals. /var/tmp: Codex state migration.
+  read_write: [/tmp, /var/tmp, /dev/null, /dev/zero, /dev/random, /dev/tty, /dev/ptmx, /dev/pts, /dev/shm]
+landlock: { compatibility: hard_requirement }
+network_policies:
+  github_api:
+    endpoints: [{ host: api.github.com, port: 443, protocol: rest, access: read-only, enforcement: enforce }]
+    binaries: [{ path: /usr/bin/git }, { path: /usr/local/bin/gh }]
+  github_git:
+    endpoints:
+      - host: github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "**" }
+          - allow: { method: HEAD, path: "**" }
+          - allow: { method: POST, path: "/**/git-upload-pack" }
+    binaries: [{ path: /usr/bin/git }, { path: "/usr/lib/git-core/**" }]
+  # Package registries, read-only and only for bun and uv: the candidate installs dependencies and runs the repo tests.
+  package_registries:
+    endpoints:
+      - { host: registry.npmjs.org, port: 443, protocol: rest, access: read-only, enforcement: enforce }
+      - { host: pypi.org, port: 443, protocol: rest, access: read-only, enforcement: enforce }
+      - { host: files.pythonhosted.org, port: 443, protocol: rest, access: read-only, enforcement: enforce }
+    binaries: [{ path: /usr/local/bin/bun }, { path: /usr/local/bin/uv }]
+  # Catalogo de modelos do OpenCode; sem ele: "Model unavailable".
+  opencode_catalog:
+    endpoints: [{ host: models.opencode.ai, port: 443, protocol: rest, access: read-only, enforcement: enforce }]
+    binaries: [{ path: "/usr/local/lib/node_modules/@opencode/**" }]
