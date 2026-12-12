@@ -1,0 +1,18 @@
+# Validado com token falso em 25/11/2026 (401 da Anthropic). Credencial: `claude setup-token`.
+id: patrol-claude
+display_name: Patrol Claude Code
+description: Claude Code com assinatura; o sandbox recebe so o marcador
+category: inference
+inference_capable: true
+credentials:
+  - {
+      name: oauth_token,
+      description: Claude Code OAuth token,
+      env_vars: [CLAUDE_CODE_OAUTH_TOKEN],
+      required: true,
+      auth_style: bearer,
+      header_name: authorization,
+    }
+endpoints:
+  - { host: api.anthropic.com, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+binaries: [/usr/local/bin/claude, /usr/local/lib/node_modules/@anthropic-ai/**]

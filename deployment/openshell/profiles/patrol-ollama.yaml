@@ -1,0 +1,18 @@
+# Validado com chave falsa em 25/11/2026 (recusa do provedor).
+id: patrol-ollama
+display_name: Patrol ollama
+description: Modelos do Pi e do OpenCode via ollama.com; o sandbox recebe so o marcador
+category: inference
+inference_capable: true
+credentials:
+  - {
+      name: api_key,
+      description: API key,
+      env_vars: [OLLAMA_API_KEY],
+      required: true,
+      auth_style: bearer,
+      header_name: authorization,
+    }
+endpoints:
+  - { host: ollama.com, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+binaries: ["/usr/local/lib/node_modules/**", /usr/local/bin/opencode, /usr/local/bin/pi, /usr/local/bin/node]

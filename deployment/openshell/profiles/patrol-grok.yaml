@@ -1,0 +1,34 @@
+# grok.com session. The sandbox receives only the marker in GROK_AUTH_ACCESS_TOKEN.
+# The refresh token stays in the gateway. No XAI_API_KEY: that variable selects the console API.
+id: patrol-grok
+display_name: Patrol Grok
+description: Grok with the grok.com session; the sandbox receives only the marker
+category: inference
+inference_capable: true
+credentials:
+  - name: access_token
+    description: grok.com OIDC access token refreshed by the gateway
+    env_vars: [GROK_AUTH_ACCESS_TOKEN]
+    required: true
+    auth_style: bearer
+    header_name: authorization
+    refresh:
+      strategy: oauth2_refresh_token
+      token_url: https://auth.x.ai/oauth2/token
+      refresh_before_seconds: 300
+      max_lifetime_seconds: 21600
+      material:
+        - name: client_id
+          description: Public OIDC client id of the grok CLI
+          required: true
+        - name: refresh_token
+          description: grok.com OIDC refresh token
+          required: true
+          secret: true
+endpoints:
+  - { host: cli-chat-proxy.grok.com, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+  - { host: api.x.ai, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+  - { host: auth.x.ai, port: 443, protocol: rest, access: read-write, enforcement: enforce }
+binaries:
+  - /usr/local/bin/grok
+  - /usr/local/libexec/grok

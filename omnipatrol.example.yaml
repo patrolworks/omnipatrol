@@ -1,0 +1,183 @@
+version: 1
+openshell:
+  gateway: null # null = the OpenShell CLI's default gateway
+  image: openshell/sandbox-from:patrol-direct-5
+  policy: deployment/host-image/policy.yaml
+workflows:
+  default:
+    default: true
+    description: Two candidates per phase, blind review.
+    handoff: automatic # manual: /approve <selection-id> between Spec, Plan and Build
+    max_review_attempts: 3
+    max_infra_retries: 2
+    enabled_through: Build
+    stages:
+      Spec:
+        candidates:
+          - { agent: patrol-workflow:analyst, harness: pi, model: kimi-k3.1-pro }
+          - { agent: patrol-workflow:analyst, harness: claude, model: claude-opus-5-5, effort: high }
+        reviewer: { agent: patrol-workflow:spec-reviewer, harness: codex, model: gpt-6.2-sol, effort: high }
+        reviewer_fallback:
+          { agent: patrol-workflow:spec-reviewer, harness: opencode, model: opencode-go/deepseek-v4.1-flash }
+        rubric: rubrics/spec.yaml
+      Plan:
+        candidates:
+          - {
+              agent: patrol-workflow:architect,
+              harness: claude,
+              model: claude-opus-5-5,
+              effort: high,
+              contexts: [codebase, memory],
+            }
+          - {
+              agent: patrol-workflow:architect,
+              harness: opencode,
+              model: opencode-go/deepseek-v4.1-flash,
+              contexts: [codebase],
+            }
+        reviewer: { agent: patrol-workflow:architecture-reviewer, harness: codex, model: gpt-6.2-sol, effort: high }
+        reviewer_fallback: { agent: patrol-workflow:architecture-reviewer, harness: pi, model: kimi-k3.1-pro }
+        rubric: rubrics/plan.yaml
+      Build:
+        candidates:
+          - {
+              agent: patrol-workflow:developer,
+              harness: opencode,
+              model: opencode-go/deepseek-v4.1-flash,
+              contexts: [codebase, memory],
+            }
+          - {
+              agent: patrol-workflow:developer,
+              harness: claude,
+              model: claude-opus-5-5,
+              effort: high,
+              contexts: [codebase],
+            }
+        reviewer:
+          { agent: patrol-workflow:code-reviewer, harness: codex, model: gpt-6.2-sol, effort: high, contexts: [impact] }
+        reviewer_fallback: { agent: patrol-workflow:code-reviewer, harness: pi, model: kimi-k3.1-pro }
+        rubric: rubrics/build.yaml
+  fast:
+    description: One candidate per phase, blind review.
+    handoff: automatic
+    max_review_attempts: 3
+    max_infra_retries: 2
+    enabled_through: Build
+    stages:
+      Spec:
+        candidates:
+          - { agent: patrol-workflow:analyst, harness: claude, model: claude-opus-5-5, effort: high }
+        reviewer: { agent: patrol-workflow:spec-reviewer, harness: codex, model: gpt-6.2-sol, effort: high }
+        reviewer_fallback: { agent: patrol-workflow:spec-reviewer, harness: pi, model: kimi-k3.1-pro }
+        rubric: rubrics/spec.yaml
+      Plan:
+        candidates:
+          - {
+              agent: patrol-workflow:architect,
+              harness: claude,
+              model: claude-opus-5-5,
+              effort: high,
+              contexts: [codebase, memory],
+            }
+        reviewer: { agent: patrol-workflow:architecture-reviewer, harness: codex, model: gpt-6.2-sol, effort: high }
+        reviewer_fallback: { agent: patrol-workflow:architecture-reviewer, harness: pi, model: kimi-k3.1-pro }
+        rubric: rubrics/plan.yaml
+      Build:
+        candidates:
+          - {
+              agent: patrol-workflow:developer,
+              harness: claude,
+              model: claude-opus-5-5,
+              effort: high,
+              contexts: [codebase, memory],
+            }
+        reviewer:
+          { agent: patrol-workflow:code-reviewer, harness: codex, model: gpt-6.2-sol, effort: high, contexts: [impact] }
+        reviewer_fallback: { agent: patrol-workflow:code-reviewer, harness: pi, model: kimi-k3.1-pro }
+        rubric: rubrics/build.yaml
+# grok is optional (provider patrol-grok, model grok-4.7). It is not a default candidate above.
+# agy is optional (provider patrol-agy, model gemini-4-neon-medium). It is not a default candidate either.
+workflow_limits: { codex: 3, claude: 2, opencode: 2, pi: 2, grok: 2, agy: 2 } # concurrent sessions per harness
+runtime:
+  instance: example-host
+  poll_seconds: 30 # wait between cycles; after a result is accepted the next cycle starts at once
+  max_active_executions: 4
+  standard_timeout_seconds: 1200
+  build_timeout_seconds: 3600
+  state_dir: ~/.local/state/patrol
+repos:
+  acme/web:
+    # improve:
+    #   agent: patrol-workflow:scout
+    #   harness: claude
+    #   model: claude-opus-5-5
+    #   effort: high
+    #   inputs: [codebase, memory, stats, proposals]
+    #   max_open: 1
+    #   schedule: off
+    backend:
+      kind: local
+      path: ./web
+      branch: main
+      checks:
+        test: [npm, test]
+  acme/api:
+    backend:
+      kind: local
+      path: ./api
+      branch: main
+      checks:
+        test: [python3, -m, pytest]
+    # image: openshell/sandbox-from:python   # derive an image when the stack is not in the default image
+
+# Optional: GitHub credentials and a Project that mirrors the board.
+# github:
+#   apps:
+#     OTHER-OWNER: {suffix: OTHER}   # secrets PATROL_APP_*_OTHER; provider patrol-github-other
+#   project:
+#     owner: OTHER-OWNER
+#     number: 1
+#     stage_field: Status
+#
+# Optional: a GitHub or Forgejo backend, under repos (operators and checks belong to that repository).
+#   other/app:
+#     backend: {kind: github, operators: [alice], required_checks: [test]}
+#     review: [open-code-review, codex-github]
+#   acme/git:
+#     backend:
+#       kind: forgejo
+#       url: https://git.example.com
+#       username: patrol
+#       token_env: PATROL_OMNIPATROL_FORGEJO_TOKEN
+#       operators: [alice]
+#       required_checks: [test]
+#
+# Optional: TracePatrol. The section's presence turns traces and memory on.
+# tracepatrol:
+#   endpoint: http://127.0.0.1:4318
+#   query_url: http://127.0.0.1:3202/mcp
+#   secret_env: PATROL_TRACEPATROL_TOKEN
+#   max_tokens: 1500
+#   # repositories:
+#   #   acme/web: {endpoint: http://127.0.0.1:14318, query_url: http://127.0.0.1:13202/mcp}
+#
+# Optional: ContextPatrol. repositories lists who may receive codebase and repo context.
+# contextpatrol:
+#   url: http://127.0.0.1:9/mcp
+#   secret_env: PATROL_CONTEXT_TOKEN
+#   timeout_ms: 30000
+#   max_bytes: 12000
+#   repositories: [acme/web]
+#
+# Optional: OpenCodeReview. The section's presence turns the provider on.
+# open_code_review:
+#   command: ocr
+#   url_env: PATROL_OCR_LLM_URL
+#   token_env: PATROL_OCR_LLM_TOKEN
+#   model_env: PATROL_OCR_LLM_MODEL
+#   use_anthropic: false
+#   language: Portuguese
+#
+# Optional: Codex pull-request review. The account may be used only for this provider.
+# codex_review:
+#   bot_login: chatgpt-codex-connector[bot]
