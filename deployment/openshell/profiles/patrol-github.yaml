@@ -1,0 +1,25 @@
+# Leitura de repos privados. Credencial: PAT fine-grained so com Contents, Metadata e Pull requests READ nos repos do Patrol.
+# O helper de git da imagem responde com GIT_TOKEN; o sandbox so ve o marcador. Push continua negado pela policy L7.
+id: patrol-github
+display_name: Patrol GitHub (leitura)
+description: Clone e fetch de repos privados
+category: source_control
+credentials:
+  - {
+      name: token,
+      description: Token somente leitura,
+      env_vars: [GIT_TOKEN],
+      required: true,
+      auth_style: basic,
+      header_name: authorization,
+    }
+endpoints:
+  - host: github.com
+    port: 443
+    protocol: rest
+    enforcement: enforce
+    rules:
+      - allow: { method: GET, path: "**" }
+      - allow: { method: HEAD, path: "**" }
+      - allow: { method: POST, path: "/**/git-upload-pack" }
+binaries: [/usr/bin/git, /usr/lib/git-core/**]

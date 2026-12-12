@@ -1,0 +1,36 @@
+{
+  "name": "omnipatrol",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "license": "MIT",
+  "packageManager": "bun@1.4.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check packages/kernel packages/config packages/testing apps scripts contract package.json tsconfig.json packages/host/package.json packages/host/src/*.ts packages/host/src/contextpatrol/*.ts packages/host/src/contextpatrol/contract/*.ts packages/host/src/forge packages/host/src/git packages/host/src/harness packages/host/src/improve packages/host/src/live packages/host/src/openshell packages/host/src/plugin packages/host/src/reconcile packages/host/src/review packages/host/src/runtime packages/host/src/setup packages/host/src/store packages/host/src/tracepatrol packages/host/src/view",
+    "format": "biome check --write packages/kernel packages/config packages/testing apps scripts contract package.json tsconfig.json packages/host/package.json packages/host/src/*.ts packages/host/src/contextpatrol/*.ts packages/host/src/contextpatrol/contract/*.ts packages/host/src/forge packages/host/src/git packages/host/src/harness packages/host/src/improve packages/host/src/live packages/host/src/openshell packages/host/src/plugin packages/host/src/reconcile packages/host/src/review packages/host/src/runtime packages/host/src/setup packages/host/src/store packages/host/src/tracepatrol packages/host/src/view",
+    "test": "bun test --timeout 30000",
+    "build": "bun run --filter @omnipatrol/kernel build && bun run --filter @omnipatrol/config build && bun run --filter @omnipatrol/host build && bun run --filter @omnipatrol/bridge build && bun run --filter @omnipatrol/api build",
+    "check:secrets": "bun scripts/check-secrets.ts",
+    "check": "bun run typecheck && bun run lint && bun run test && bun run build && bun run check:secrets",
+    "doctor": "bun scripts/install.ts doctor",
+    "db:migrate": "bun packages/host/src/store/migrate-cli.ts",
+    "db:migration": "bun packages/host/src/store/generate-cli.ts",
+    "schemas": "bun packages/kernel/src/schemas-cli.ts",
+    "test:suite": "bun test packages/testing/src/suite.integration.test.ts",
+    "test:live": "PATROL_LIVE=1 PATROL_TRACEPATROL_LIVE=1 bun test packages/host/src/live packages/host/src/tracepatrol/live.test.ts",
+    "compare:plan-context": "bun packages/testing/src/compare-plan-context.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.2.0",
+    "@omnipatrol/config": "workspace:*",
+    "@omnipatrol/host": "workspace:*",
+    "@types/node": "^22.7.4",
+    "bun-types": "^1.4.5",
+    "typescript": "~5.9.3"
+  }
+}

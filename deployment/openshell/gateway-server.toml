@@ -1,0 +1,15 @@
+[openshell]
+version = 2
+
+[openshell.gateway]
+bind_address = "127.0.0.1:17670"
+compute_driver = "vm"
+log_level = "info"
+
+[openshell.drivers.vm]
+driver_dir = "/opt/homebrew/opt/openshell/libexec"
+state_dir = "__HOME__/.local/state/openshell/vm-driver"
+default_image = "nvcr.io/nvidia/base/ubuntu:24.04"
+vcpus = 4
+mem_mib = 6144
+overlay_disk_mib = 16384

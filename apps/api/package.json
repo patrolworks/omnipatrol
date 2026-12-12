@@ -1,0 +1,14 @@
+{
+  "name": "@omnipatrol/api",
+  "version": "1.0.0",
+  "license": "MIT",
+  "dependencies": {
+    "@omnipatrol/config": "workspace:*",
+    "@omnipatrol/host": "workspace:*"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build ./src/server/main.ts --outdir dist --target bun --packages=external"
+  }
+}
